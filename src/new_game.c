@@ -102,6 +102,7 @@ static void SetDefaultOptions(void)
     gSaveBlock2Ptr->optionsBossBattleScene = OPTIONS_BATTLE_SCENE_1X;
     gSaveBlock2Ptr->optionsOverworldSpeed = OPTIONS_OW_SPEED_1X;
     gSaveBlock2Ptr->optionsAutoRunToggle = FALSE;
+    gSaveBlock2Ptr->optionsAutoRunInverted = FALSE;
     gSaveBlock2Ptr->optionsItemPickupAutomatic = FALSE;
     gSaveBlock2Ptr->optionsNicknameMode = OPTIONS_NICKNAME_MODE_ASK;
     gSaveBlock2Ptr->optionsLowHealthBeep = OPTIONS_HEALTH_BEEP_3_BEEPS;
@@ -194,6 +195,7 @@ void NewGameInitData(void)
     ClearRoamerData();
     ClearRoamerLocationData();
     memset(gSaveBlock1Ptr->registeredItems, 0, sizeof(gSaveBlock1Ptr->registeredItems));
+    memset(gSaveBlock1Ptr->extraRegisteredItems, 0, sizeof(gSaveBlock1Ptr->extraRegisteredItems));
     ClearBag();
     NewGameInitPCItems();
     ClearPokeblocks();

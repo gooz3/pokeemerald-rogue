@@ -3826,7 +3826,7 @@ static void MonEvos_OpenMoveQuery()
             RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, tmIndex);
             RogueMiscQuery_EditElement(QUERY_FUNC_EXCLUDE, trIndex);
         }
-        else if(itemId >= ITEM_TM01 && itemId <= ITEM_HM08)
+        else if(!Rogue_IsSingleUseTM(itemId))
         {
             // Is TM move
             RogueMiscQuery_EditElement(QUERY_FUNC_INCLUDE, tmIndex);

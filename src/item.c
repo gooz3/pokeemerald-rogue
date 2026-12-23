@@ -257,7 +257,7 @@ void CopyItemNameN(u16 itemId, u8 *dst, u16 length)
         u16 moveId = ItemIdToBattleMoveId(itemId);
         AGB_ASSERT(moveId < MOVES_COUNT);
 
-        if(itemId >= ITEM_TR01 && itemId <= ITEM_TR50)
+        if(Rogue_IsSingleUseTM(itemId))
         {
             StringCopyN(dst, gText_TRPrefix, length);
         }

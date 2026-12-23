@@ -231,6 +231,7 @@ void Rogue_GetCatchingContestResults(u16* caughtSpecies, bool8* didWin, u16* win
 
 u8 Rogue_GetEncounterDifficultyModifier();
 u16 Rogue_GetTRMove(u16 trNumber);
+bool8 Rogue_IsSingleUseTM(u16 itemId);
 
 
 void Rogue_CopyLabEncounterMonNickname(u16 index, u8* dst);

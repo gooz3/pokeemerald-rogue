@@ -6376,7 +6376,7 @@ void Rogue_ModifyObjectEvents(struct MapHeader *mapHeader, bool8 loadingFromSave
                                 break;
 
                             case POCKET_TM_HM:
-                                if(itemId >= ITEM_TR01 && itemId <= ITEM_TR50)
+                                if(Rogue_IsSingleUseTM(itemId))
                                     objectEvents[write].graphicsId = OBJ_EVENT_GFX_ITEM_SILVER_TM;
                                 else
                                     objectEvents[write].graphicsId = OBJ_EVENT_GFX_ITEM_GOLD_TM;
@@ -10210,6 +10210,15 @@ u8 Rogue_GetEncounterDifficultyModifier()
     }
 
     return ADVPATH_SUBROOM_ROUTE_AVERAGE;
+}
+
+// TMs are reusable in the hub, but act as single use TRs for the duration of a run
+bool8 Rogue_IsSingleUseTM(u16 itemId)
+{
+    if(itemId >= ITEM_TR01 && itemId <= ITEM_TR50)
+        return TRUE;
+
+    return itemId >= ITEM_TM01 && itemId <= ITEM_HM08 && Rogue_IsRunActive();
 }
 
 u16 Rogue_GetTRMove(u16 trNumber)
