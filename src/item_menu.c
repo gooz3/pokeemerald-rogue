@@ -2626,7 +2626,7 @@ bool8 UseRegisteredKeyItemOnField(void)
 }
 
 #define REGISTERED_MENU_MAX_SHOWN 8
-#define REGISTERED_MENU_WIDTH     16
+#define REGISTERED_MENU_TEXT_X    8
 
 #define tMenuState     data[0]
 #define tMenuWindowId  data[1]
@@ -2634,13 +2634,15 @@ bool8 UseRegisteredKeyItemOnField(void)
 // data[3] is tUsingRegisteredKeyItem
 #define tMenuArrowTask data[4]
 #define tMenuScroll    data[5]
+#define tMenuMoving    data[6]
 
 static void RegisteredItemMenu_Open(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
     struct ListMenuTemplate template = {0};
-    u32 i, shown;
+    u32 i, shown, width;
     u32 count = 0;
+    u32 textWidth = 0;
 
     sRegisteredMenuItems = Alloc(sizeof(*sRegisteredMenuItems) * MAX_REGISTERED_ITEMS);
 
@@ -2651,14 +2653,17 @@ static void RegisteredItemMenu_Open(u8 taskId)
         {
             sRegisteredMenuItems[count].name = ItemId_GetName(itemId);
             sRegisteredMenuItems[count].id = itemId;
+            textWidth = max(textWidth, GetStringWidth(FONT_NORMAL, sRegisteredMenuItems[count].name, 0));
             count++;
         }
     }
 
     shown = min(count, REGISTERED_MENU_MAX_SHOWN);
+    // Fit the longest name, in tiles, with a little space on the right
+    width = (REGISTERED_MENU_TEXT_X + textWidth + 4 + 7) / 8;
 
     LoadMessageBoxAndBorderGfx();
-    tMenuWindowId = AddWindowParameterized(0, 1, 1, REGISTERED_MENU_WIDTH, shown * 2, 15, 1);
+    tMenuWindowId = AddWindowParameterized(0, 1, 1, width, shown * 2, 15, 1);
     DrawStdWindowFrame(tMenuWindowId, FALSE);
 
     template.items = sRegisteredMenuItems;
@@ -2666,7 +2671,7 @@ static void RegisteredItemMenu_Open(u8 taskId)
     template.totalItems = count;
     template.maxShowed = shown;
     template.windowId = tMenuWindowId;
-    template.item_X = 8;
+    template.item_X = REGISTERED_MENU_TEXT_X;
     template.upText_Y = 1;
     template.cursorPal = 2;
     template.fillValue = 1;
@@ -2680,7 +2685,7 @@ static void RegisteredItemMenu_Open(u8 taskId)
     tMenuScroll = 0;
     tMenuArrowTask = TASK_NONE;
     if (count > shown)
-        tMenuArrowTask = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, 8 + REGISTERED_MENU_WIDTH * 4, 8, 8 + shown * 16,
+        tMenuArrowTask = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, 8 + width * 4, 8, 14 + shown * 16,
             count - shown, TAG_BAG_SCROLL_ARROW, TAG_BAG_SCROLL_ARROW, (u16 *)&tMenuScroll);
 }
 
@@ -2698,10 +2703,49 @@ static void RegisteredItemMenu_Close(u8 taskId)
     DestroyTask(taskId);
 }
 
+static u32 RegisteredItemMenu_GetIndex(u8 listTaskId)
+{
+    u16 scroll, row;
+
+    ListMenuGetScrollAndRow(listTaskId, &scroll, &row);
+    return scroll + row;
+}
+
+static void RegisteredItemMenu_SwapItems(u32 a, u32 b)
+{
+    struct ListMenuItem temp;
+    u16 *slotA = GetRegisteredItemSlot(RegisteredItemIndex(sRegisteredMenuItems[a].id));
+    u16 *slotB = GetRegisteredItemSlot(RegisteredItemIndex(sRegisteredMenuItems[b].id));
+
+    *slotA = sRegisteredMenuItems[b].id;
+    *slotB = sRegisteredMenuItems[a].id;
+    SWAP(sRegisteredMenuItems[a], sRegisteredMenuItems[b], temp);
+}
+
+// The item being moved is drawn in red
+static void RegisteredItemMenu_Redraw(u8 taskId)
+{
+    static const u8 sMovingTextColors[] = {1, 4, 5};
+    s16 *data = gTasks[taskId].data;
+
+    RedrawListMenu(tMenuListTask);
+    if (tMenuMoving)
+    {
+        u16 row;
+        u32 index = RegisteredItemMenu_GetIndex(tMenuListTask);
+
+        ListMenuGetScrollAndRow(tMenuListTask, NULL, &row);
+        AddTextPrinterParameterized3(tMenuWindowId, FONT_NORMAL, 0, row * 16 + 1, sMovingTextColors, TEXT_SKIP_DRAW, gText_SelectorArrow2);
+        AddTextPrinterParameterized3(tMenuWindowId, FONT_NORMAL, REGISTERED_MENU_TEXT_X, row * 16 + 1, sMovingTextColors, TEXT_SKIP_DRAW, sRegisteredMenuItems[index].name);
+        CopyWindowToVram(tMenuWindowId, COPYWIN_GFX);
+    }
+}
+
 static void Task_RegisteredItemMenu(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
     s32 input;
+    u32 oldIndex, newIndex;
 
     if (tMenuState == 0)
     {
@@ -2711,8 +2755,32 @@ static void Task_RegisteredItemMenu(u8 taskId)
         return;
     }
 
+    // START picks up the selected item to reorder the list
+    if (JOY_NEW(START_BUTTON) || (tMenuMoving && JOY_NEW(A_BUTTON | B_BUTTON | SELECT_BUTTON)))
+    {
+        PlaySE(SE_SELECT);
+        tMenuMoving = !tMenuMoving;
+        RegisteredItemMenu_Redraw(taskId);
+        return;
+    }
+
+    oldIndex = RegisteredItemMenu_GetIndex(tMenuListTask);
     input = ListMenu_ProcessInput(tMenuListTask);
     ListMenuGetScrollAndRow(tMenuListTask, (u16 *)&tMenuScroll, NULL);
+
+    if (tMenuMoving)
+    {
+        newIndex = RegisteredItemMenu_GetIndex(tMenuListTask);
+        if (newIndex != oldIndex)
+        {
+            for (; oldIndex < newIndex; oldIndex++)
+                RegisteredItemMenu_SwapItems(oldIndex, oldIndex + 1);
+            for (; oldIndex > newIndex; oldIndex--)
+                RegisteredItemMenu_SwapItems(oldIndex, oldIndex - 1);
+            RegisteredItemMenu_Redraw(taskId);
+        }
+        return;
+    }
 
     if (JOY_NEW(SELECT_BUTTON))
         input = LIST_CANCEL;
@@ -2743,6 +2811,7 @@ static void Task_RegisteredItemMenu(u8 taskId)
 #undef tMenuListTask
 #undef tMenuArrowTask
 #undef tMenuScroll
+#undef tMenuMoving
 #undef tUsingRegisteredKeyItem
 
 static void Task_ItemContext_Sell(u8 taskId)
