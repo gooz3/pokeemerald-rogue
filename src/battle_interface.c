@@ -2579,7 +2579,7 @@ static u8 GetStatusIconForBattlerId(u8 statusElementId, u8 battlerId)
 static void UpdateSafariBallsTextOnHealthbox(u8 healthboxSpriteId)
 {
     u32 windowId, spriteTileNum;
-    u8 text[16];
+    u8 text[16 + ITEM_NAME_LENGTH]; // control codes + ball name
     u8 *txtPtr;
     u8 *windowTileData;
 
