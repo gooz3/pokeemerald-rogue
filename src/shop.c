@@ -1519,7 +1519,7 @@ static void Task_BuyHowManyDialogueInit(u8 taskId)
             maxQuantity = min(maxQuantity, Rogue_GetBagPocketAmountPerItem(ItemId_GetPocket(tItemId) - 1));
 
             // Can only buy 1 of infinite items
-            if(tItemId <= ITEM_TM01 && tItemId >= ITEM_HM08)
+            if(tItemId >= ITEM_TM01 && tItemId <= ITEM_HM08 && !Rogue_IsSingleUseTM(tItemId))
                 maxQuantity = 1;
         }
 
@@ -2353,7 +2353,7 @@ static u32 GetShopItemPrice(u16 item)
         if(ShowTMView())
         {
             // Override TMs/HMs price if we have them
-            if(item >= ITEM_TM01 && item <= ITEM_HM08 && CheckBagHasItem(item, 1))
+            if(item >= ITEM_TM01 && item <= ITEM_HM08 && !Rogue_IsSingleUseTM(item) && CheckBagHasItem(item, 1))
                 price = 0;
         }
 

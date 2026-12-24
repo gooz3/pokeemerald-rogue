@@ -88,6 +88,14 @@ enum
 #define MAX_MENUITEM_COUNT 7
 #define YPOS_SPACING      16
 
+enum
+{
+    AUTORUN_HOLD,
+    AUTORUN_TOGGLE,
+    AUTORUN_INVERTED,
+    AUTORUN_COUNT
+};
+
 extern const u8 gText_16Spaces[];
 extern const u8 gText_32Spaces[];
 
@@ -920,9 +928,14 @@ static void InvertedToggle_DrawChoices(u8 menuOffset, u8 selection)
 
 static u8 AutoRun_ProcessInput(u8 menuOffset, u8 selection)
 {
-    if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
+    if (JOY_NEW(DPAD_RIGHT))
     {
-        selection ^= 1;
+        selection = (selection + 1) % AUTORUN_COUNT;
+        sArrowPressed = TRUE;
+    }
+    if (JOY_NEW(DPAD_LEFT))
+    {
+        selection = (selection + AUTORUN_COUNT - 1) % AUTORUN_COUNT;
         sArrowPressed = TRUE;
     }
 
@@ -931,10 +944,11 @@ static u8 AutoRun_ProcessInput(u8 menuOffset, u8 selection)
 
 static void AutoRun_DrawChoices(u8 menuOffset, u8 selection)
 {
-    u8 const* options[] = 
+    u8 const* options[AUTORUN_COUNT] =
     {
-        gText_AutoRunHold,
-        gText_AutoRunToggle,
+        [AUTORUN_HOLD] = gText_AutoRunHold,
+        [AUTORUN_TOGGLE] = gText_AutoRunToggle,
+        [AUTORUN_INVERTED] = gText_AutoRunInverted,
     };
     DrawChoiceSelection(menuOffset, selection, options, ARRAY_COUNT(options));
 }
@@ -1403,7 +1417,9 @@ static u8 GetMenuItemValue(u8 menuItem)
         return gSaveBlock2Ptr->optionsOverworldSpeed;
         
     case MENUITEM_AUTORUN_TOGGLE:
-        return gSaveBlock2Ptr->optionsAutoRunToggle;
+        if(gSaveBlock2Ptr->optionsAutoRunInverted)
+            return AUTORUN_INVERTED;
+        return gSaveBlock2Ptr->optionsAutoRunToggle ? AUTORUN_TOGGLE : AUTORUN_HOLD;
         
     case MENUITEM_ITEM_PICKUP:
         return gSaveBlock2Ptr->optionsItemPickupAutomatic;
@@ -1489,7 +1505,8 @@ static void SetMenuItemValue(u8 menuItem, u8 value)
         break;
 
     case MENUITEM_AUTORUN_TOGGLE:
-        gSaveBlock2Ptr->optionsAutoRunToggle = value;
+        gSaveBlock2Ptr->optionsAutoRunToggle = (value == AUTORUN_TOGGLE);
+        gSaveBlock2Ptr->optionsAutoRunInverted = (value == AUTORUN_INVERTED);
         break;
 
     case MENUITEM_ITEM_PICKUP:

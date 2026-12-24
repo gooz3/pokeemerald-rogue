@@ -5479,7 +5479,18 @@ static void UseMedicineInternal(u8 taskId, TaskFunc task, u32 itemCount, bool8 f
         {
             if (hp == 0)
                 AnimatePartySlot(gPartyMenu.slotId, 1);
-            PartyMenuModifyHP(taskId, gPartyMenu.slotId, 1, GetMonData(mon, MON_DATA_HP) - hp, forceStayInPartyMenu ? Task_DisplayHPRestoredMessage_StayInMenu : Task_DisplayHPRestoredMessage);
+
+            if (forceStayInPartyMenu)
+            {
+                // Quick heal skips the HP bar animation
+                DisplayPartyPokemonHPCheck(mon, &sPartyMenuBoxes[gPartyMenu.slotId], 1);
+                DisplayPartyPokemonHPBarCheck(mon, &sPartyMenuBoxes[gPartyMenu.slotId]);
+                ConvertIntToDecimalStringN(gStringVar2, GetMonData(mon, MON_DATA_HP) - hp, STR_CONV_MODE_LEFT_ALIGN, 3);
+                gTasks[taskId].func = Task_DisplayHPRestoredMessage_StayInMenu;
+                return;
+            }
+
+            PartyMenuModifyHP(taskId, gPartyMenu.slotId, 1, GetMonData(mon, MON_DATA_HP) - hp, Task_DisplayHPRestoredMessage);
             ResetHPTaskData(taskId, 0, hp);
             return;
         }
@@ -6544,7 +6555,7 @@ static void Task_LearnedMove(u8 taskId)
     if (move[1] == 0)
     {
         AdjustFriendship(mon, FRIENDSHIP_EVENT_LEARN_TMHM);
-        if (item >= ITEM_TR01 && item <= ITEM_TR50)
+        if (Rogue_IsSingleUseTM(item))
             RemoveBagItem(item, 1);
     }
     GetMonNickname(mon, gStringVar1);

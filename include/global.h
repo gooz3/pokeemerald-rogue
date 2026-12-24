@@ -571,6 +571,7 @@ struct SaveBlock2
              u32 optionsShowMoney:1; //OPTIONS_SHOWMONEY[OFF/ON]
              u32 optionsQuickRoute:1; //OPTIONS_QUICKROUTE[OFF/ON]
              u32 optionsIgnoreBag:1; //OPTIONS_IGNOREBAG[OFF/ON]
+             u32 optionsAutoRunInverted:1; // always run, holding B walks (takes priority over optionsAutoRunToggle)
              u32 settingsReserved:13; // unused/reserved bits
     /*0x18*/ struct Pokedex pokedex;
              s8 playerStyles[8];
@@ -1009,7 +1010,7 @@ struct SaveBlock1
     /*0x560*/ struct ItemSlot bagPockets[BAG_ITEM_CAPACITY];
     /*0x9BC*/ u16 berryBlenderRecords[3];
               u8 objectEventTemplatesCount;
-              u16 registeredItems[MAX_REGISTERED_ITEMS];
+              u16 registeredItems[BASE_REGISTERED_ITEMS]; // use GetRegisteredItemSlot
     /*0xA30*/ struct ObjectEvent objectEvents[OBJECT_EVENTS_COUNT];
     /*0xC70*/ struct ObjectEventTemplate objectEventTemplates[OBJECT_EVENT_TEMPLATES_COUNT];
     /*0x1270*/ u8 flags[NUM_FLAG_BYTES];
@@ -1020,7 +1021,8 @@ struct SaveBlock1
     /*0x271C*/ u8 playerRoomDecorations[DECOR_MAX_PLAYERS_HOUSE];
     /*0x2728*/ u8 playerRoomDecorationPositions[DECOR_MAX_PLAYERS_HOUSE];
                u16 trainerCardSpecies[PARTY_SIZE];
-    /*0x2734*/ u8 unusedDecor[138]; // previously decorationXYZ
+               u16 extraRegisteredItems[MAX_REGISTERED_ITEMS - BASE_REGISTERED_ITEMS]; // taken from unusedDecor to preserve save layout
+               u8 unusedDecor[138 - (MAX_REGISTERED_ITEMS - BASE_REGISTERED_ITEMS) * 2]; // previously decorationXYZ
     /*0x27CC*/ TVShow tvShows[TV_SHOWS_COUNT];
     /*0x2B50*/ PokeNews pokeNews[POKE_NEWS_COUNT];
     /*0x2B90*/ u16 outbreakPokemonSpecies;

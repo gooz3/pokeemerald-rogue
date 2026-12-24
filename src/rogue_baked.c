@@ -1130,13 +1130,13 @@ const u8* Rogue_GetItemDesc(u16 itemId)
 {
     itemId = SanitizeItemId(itemId);
 
-    if(itemId >= ITEM_TM01 && itemId <= ITEM_HM08)
-    {
-        return gItemDesc_TM;
-    }
-    else if(itemId >= ITEM_TR01 && itemId <= ITEM_TR50)
+    if(Rogue_IsSingleUseTM(itemId))
     {
         return gItemDesc_TR;
+    }
+    else if(itemId >= ITEM_TM01 && itemId <= ITEM_HM08)
+    {
+        return gItemDesc_TM;
     }
 
     if(itemId >= ITEM_ROGUE_ITEM_FIRST && itemId <= ITEM_ROGUE_ITEM_LAST)
@@ -1171,7 +1171,7 @@ const void* Rogue_GetItemIconPicOrPalette(u16 itemId, u8 which)
         if(which == 0)
         {
             // TMs are visually HMs to indicate infinite usage?
-            if(itemId >= ITEM_TR01 && itemId <= ITEM_TR50)
+            if(Rogue_IsSingleUseTM(itemId))
                 return gItemIcon_TM;
             else
                 return gItemIcon_HM;
@@ -1870,12 +1870,13 @@ u32 Rogue_CalculateMovePrice(u16 move, u16 itemId)
         if(Rogue_IsRunActive())
             cost *= 2; // price experiment (keep same cost in hub)
     }
-    else if(itemId >= ITEM_TM01 && itemId <= ITEM_HM08)
+    else if(Rogue_IsSingleUseTM(itemId))
     {
-        if(Rogue_IsRunActive())
-            cost *= (4 * 6) / 5;
-        else
-            cost *= 4 * 2; // *2 price experiment
+        // TRs, and TMs during a run, sell at the base price
+    }
+    else
+    {
+        cost *= 4 * 2; // *2 price experiment
     }
 
     return cost;

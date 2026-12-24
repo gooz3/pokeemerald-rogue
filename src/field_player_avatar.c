@@ -672,7 +672,9 @@ bool8 GetPlayerSpritingState(u16 heldKeys)
 {
     if(FlagGet(FLAG_SYS_B_DASH))
     {
-        if(gSaveBlock2Ptr->optionsAutoRunToggle)
+        if(gSaveBlock2Ptr->optionsAutoRunInverted)
+            return !(heldKeys & B_BUTTON);
+        else if(gSaveBlock2Ptr->optionsAutoRunToggle)
             return Rogue_IsRunningToggledOn();
         else
             return (heldKeys & B_BUTTON);

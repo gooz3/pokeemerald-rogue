@@ -62,8 +62,6 @@
 
 #define TAG_POCKET_SCROLL_ARROW 110
 #define TAG_BAG_SCROLL_ARROW    111
-// Immune to blending; doesn't conflict with tags in event_object_movement
-#define PAL_TAG_KEY_ITEM_WHEEL  0x9000
 
 #define MAX_POCKET_ITEMS (BAG_ITEM_CAPACITY + 1) // +1 for the "Close bag" entry
 
@@ -231,7 +229,7 @@ static void ExitToggleUniqueMega(u8);
 static bool8 isQuickMode = FALSE;
 
 // Key item wheel
-static void Task_KeyItemWheel(u8 taskId);
+static void Task_RegisteredItemMenu(u8 taskId);
 
 static const struct BgTemplate sBgTemplates_ItemMenu[] =
 {
@@ -407,167 +405,7 @@ static const struct ScrollArrowsTemplate sBagScrollArrowsTemplate = {
     .palNum = 0,
 };
 
-// Key item wheel gfx
-static const u8 sRegisterUp_Gfx[] = INCBIN_U8("graphics/bag/select_button.4bpp");
-static const u8 sRegisterRight_Gfx[] = INCBIN_U8("graphics/bag/select_button_right.4bpp");
-static const u8 sRegisterDown_Gfx[] = INCBIN_U8("graphics/bag/select_button_down.4bpp");
-static const u8 sRegisterLeft_Gfx[] = INCBIN_U8("graphics/bag/select_button_left.4bpp");
-
-static const u8* const sRegisteredSelect_Gfx[] = {sRegisterUp_Gfx, sRegisterRight_Gfx, sRegisterDown_Gfx, sRegisterLeft_Gfx, sRegisterUp_Gfx};
-
-static const u32 sKeyItemBoxGfx[] = INCBIN_U32("graphics/bag/key_item_box.4bpp");
-static const u16 sKeyItemBoxPal[] = INCBIN_U16("graphics/bag/key_item_box.gbapal");
-
-static const struct SpritePalette sSpritePalette_KeyItemBox = {
-    .data = sKeyItemBoxPal,
-    .tag = PAL_TAG_KEY_ITEM_WHEEL,
-};
-
-static const struct SpriteFrameImage sPicTable_KeyItemBox[] = {
-    obj_frame_tiles(sKeyItemBoxGfx),
-};
-
-const struct OamData sOam_KeyItemBox = {
-    .shape = SPRITE_SHAPE(32x32),
-    .size = SPRITE_SIZE(32x32),
-    .priority = 1,
-    .objMode = ST_OAM_OBJ_NORMAL,
-    .affineMode = ST_OAM_AFFINE_DOUBLE,
-};
-
-const struct OamData sOam_KeyItemBoxWin = {
-    .shape = SPRITE_SHAPE(32x32),
-    .size = SPRITE_SIZE(32x32),
-    .priority = 1,
-    .objMode = ST_OAM_OBJ_WINDOW,
-    .affineMode = ST_OAM_AFFINE_OFF,
-};
-
-static const union AnimCmd sSpriteAnim_KeyItemBox[] =
-{
-    ANIMCMD_FRAME(0, 0),
-    ANIMCMD_END
-};
-
-static const union AnimCmd *const sSpriteAnimTable_KeyItemBox[] =
-{
-    sSpriteAnim_KeyItemBox
-};
-
-static const union AffineAnimCmd sAffineAnim_KeyItemBox0[] =
-{
-    AFFINEANIMCMD_FRAME(0x100, 0x100, 0, 0),
-    AFFINEANIMCMD_END,
-};
-
-static const union AffineAnimCmd sAffineAnim_KeyItemBox1[] =
-{
-    AFFINEANIMCMD_FRAME(0x100, 0x100, 0xC0, 0),
-    AFFINEANIMCMD_END,
-};
-
-static const union AffineAnimCmd sAffineAnim_KeyItemBox2[] =
-{
-    AFFINEANIMCMD_FRAME(0x100, 0x100, 0x80, 0),
-    AFFINEANIMCMD_END,
-};
-
-static const union AffineAnimCmd sAffineAnim_KeyItemBox3[] =
-{
-    AFFINEANIMCMD_FRAME(0x100, 0x100, 0x40, 0),
-    AFFINEANIMCMD_END,
-};
-
-static const union AffineAnimCmd sAffineAnim_KeyItemBoxGrow0[] =
-{
-    AFFINEANIMCMD_FRAME(0xE0, 0xE0, 0, 0),
-    AFFINEANIMCMD_FRAME(0xC0, 0xC0, 0, 0),
-    AFFINEANIMCMD_FRAME(0xE0, 0xE0, 0, 0),
-    AFFINEANIMCMD_FRAME(0x100, 0x100, 0, 0),
-    AFFINEANIMCMD_FRAME(0x110, 0x120, 0, 0),
-    AFFINEANIMCMD_FRAME(0x120, 0x120, 0, 0),
-    AFFINEANIMCMD_FRAME(0x110, 0x110, 0, 0),
-    AFFINEANIMCMD_FRAME(0x100, 0x100, 0, 0),
-    AFFINEANIMCMD_FRAME(0x100, 0x100, 0, 0),
-    AFFINEANIMCMD_END,
-};
-
-static const union AffineAnimCmd sAffineAnim_KeyItemBoxGrow1[] =
-{
-    AFFINEANIMCMD_FRAME(0xE0, 0xE0, 0xC0, 0),
-    AFFINEANIMCMD_FRAME(0xC0, 0xC0, 0xC0, 0),
-    AFFINEANIMCMD_FRAME(0xE0, 0xE0, 0xC0, 0),
-    AFFINEANIMCMD_FRAME(0x100, 0x100, 0xC0, 0),
-    AFFINEANIMCMD_FRAME(0x110, 0x120, 0xC0, 0),
-    AFFINEANIMCMD_FRAME(0x120, 0x120, 0xC0, 0),
-    AFFINEANIMCMD_FRAME(0x110, 0x110, 0xC0, 0),
-    AFFINEANIMCMD_FRAME(0x100, 0x100, 0xC0, 0),
-    AFFINEANIMCMD_FRAME(0x100, 0x100, 0xC0, 0),
-    AFFINEANIMCMD_END,
-};
-
-static const union AffineAnimCmd sAffineAnim_KeyItemBoxGrow2[] =
-{
-    AFFINEANIMCMD_FRAME(0xE0, 0xE0, 0x80, 0),
-    AFFINEANIMCMD_FRAME(0xC0, 0xC0, 0x80, 0),
-    AFFINEANIMCMD_FRAME(0xE0, 0xE0, 0x80, 0),
-    AFFINEANIMCMD_FRAME(0x100, 0x100, 0x80, 0),
-    AFFINEANIMCMD_FRAME(0x110, 0x120, 0x80, 0),
-    AFFINEANIMCMD_FRAME(0x120, 0x120, 0x80, 0),
-    AFFINEANIMCMD_FRAME(0x110, 0x110, 0x80, 0),
-    AFFINEANIMCMD_FRAME(0x100, 0x100, 0x80, 0),
-    AFFINEANIMCMD_FRAME(0x100, 0x100, 0x80, 0),
-    AFFINEANIMCMD_END,
-};
-
-static const union AffineAnimCmd sAffineAnim_KeyItemBoxGrow3[] =
-{
-    AFFINEANIMCMD_FRAME(0xE0, 0xE0, 0x40, 0),
-    AFFINEANIMCMD_FRAME(0xC0, 0xC0, 0x40, 0),
-    AFFINEANIMCMD_FRAME(0xE0, 0xE0, 0x40, 0),
-    AFFINEANIMCMD_FRAME(0x100, 0x100, 0x40, 0),
-    AFFINEANIMCMD_FRAME(0x110, 0x120, 0x40, 0),
-    AFFINEANIMCMD_FRAME(0x120, 0x120, 0x40, 0),
-    AFFINEANIMCMD_FRAME(0x110, 0x110, 0x40, 0),
-    AFFINEANIMCMD_FRAME(0x100, 0x100, 0x40, 0),
-    AFFINEANIMCMD_FRAME(0x100, 0x100, 0x40, 0),
-    AFFINEANIMCMD_END,
-};
-
-static const union AffineAnimCmd *const sAffineAnims_KeyItemBox[] =
-{
-    sAffineAnim_KeyItemBox0,
-    sAffineAnim_KeyItemBox1,
-    sAffineAnim_KeyItemBox2,
-    sAffineAnim_KeyItemBox3,
-    sAffineAnim_KeyItemBoxGrow0,
-    sAffineAnim_KeyItemBoxGrow1,
-    sAffineAnim_KeyItemBoxGrow2,
-    sAffineAnim_KeyItemBoxGrow3,
-};
-
-static const struct SpriteTemplate sSpriteTemplate_KeyItemBox = {
-    .tileTag = PAL_TAG_KEY_ITEM_WHEEL,
-    .paletteTag = PAL_TAG_KEY_ITEM_WHEEL,
-    .oam = &sOam_KeyItemBox,
-    .anims = sSpriteAnimTable_KeyItemBox,
-    .images = sPicTable_KeyItemBox,
-    .affineAnims = sAffineAnims_KeyItemBox,
-    .callback = SpriteCallbackDummy,
-};
-
-static const struct SpriteTemplate sSpriteTemplate_KeyItemBoxWin = {
-    .tileTag = PAL_TAG_KEY_ITEM_WHEEL,
-    .paletteTag = PAL_TAG_KEY_ITEM_WHEEL,
-    .oam = &sOam_KeyItemBoxWin,
-    .anims = sSpriteAnimTable_KeyItemBox,
-    .images = sPicTable_KeyItemBox,
-    .affineAnims = sAffineAnims_KeyItemBox,
-    .callback = SpriteCallbackDummy,
-};
-
-static const u8 sKeyItemBoxXPos[MAX_REGISTERED_ITEMS] = {(DISPLAY_WIDTH / 2), (DISPLAY_WIDTH / 2) + 32, (DISPLAY_WIDTH / 2), (DISPLAY_WIDTH / 2) - 32};
-static const u8 sKeyItemBoxYPos[MAX_REGISTERED_ITEMS] = {(DISPLAY_HEIGHT / 2) - 32, (DISPLAY_HEIGHT / 2), (DISPLAY_HEIGHT / 2) + 32, (DISPLAY_HEIGHT / 2)};
+static const u8 sRegisteredSelect_Gfx[] = INCBIN_U8("graphics/bag/select_button.4bpp");
 
 enum {
     COLORID_NORMAL,
@@ -823,11 +661,7 @@ static EWRAM_DATA struct ListBuffer1 *sListBuffer1 = 0;
 static EWRAM_DATA struct ListBuffer2 *sListBuffer2 = 0;
 EWRAM_DATA u16 gSpecialVar_ItemId = 0;
 static EWRAM_DATA bool8 sTempDisableDescriptionPrint = FALSE; // HACK
-// used to hold the palette for the 4th (clockwise) item in the key item wheel
-// so it can be scanline-copied into place
-// This could be 12 bytes smaller if we used AllocZeroed,
-// but that isn't really a lot of space
-static EWRAM_DATA u16 sKeyItemWheelExtraPalette[16] = {0};
+static EWRAM_DATA struct ListMenuItem *sRegisteredMenuItems = NULL;
 
 void ResetBagScrollPositions(void)
 {
@@ -1297,9 +1131,9 @@ static void BagMenu_ItemPrintCallback(u8 windowId, u32 itemIndex, u8 y)
         itemQuantity = BagGetQuantityByPocketPosition(gBagPosition.pocket + 1, itemIndex);
 
         // Draw TM icon
-        if (itemId >= ITEM_TR01 && itemId <= ITEM_TR50)
+        if (Rogue_IsSingleUseTM(itemId))
             BlitBitmapToWindow(windowId, gBagMenuTRIcon_Gfx, 8, y - 1, 16, 16);
-        if (itemId >= ITEM_TM01 && itemId <= ITEM_TM50)
+        else if (itemId >= ITEM_TM01 && itemId <= ITEM_TM50)
             BlitBitmapToWindow(windowId, gBagMenuTMIcon_Gfx, 8, y - 1, 16, 16);
         else if (itemId >= ITEM_HM01 && itemId <= ITEM_HM08)
             BlitBitmapToWindow(windowId, gBagMenuHMIcon_Gfx, 8, y - 1, 16, 16);
@@ -1315,7 +1149,7 @@ static void BagMenu_ItemPrintCallback(u8 windowId, u32 itemIndex, u8 y)
         else if(gBagPosition.pocket == TMHM_POCKET)
         {
             // Prefer not to print item quantity for regular TMs/HMs as they are infinite use
-            if(itemQuantity > 1 || (itemId >= ITEM_TR01 && itemId <= ITEM_TR50))
+            if(itemQuantity > 1 || Rogue_IsSingleUseTM(itemId))
             {
                 // Print item quantity
                 ConvertIntToDecimalStringN(gStringVar1, itemQuantity, STR_CONV_MODE_RIGHT_ALIGN, BAG_ITEM_CAPACITY_DIGITS);
@@ -1344,10 +1178,10 @@ static void BagMenu_ItemPrintCallback(u8 windowId, u32 itemIndex, u8 y)
                 BagMenu_Print(windowId, FONT_NARROW, gStringVar4, offset, y, 0, 0, TEXT_SKIP_DRAW, COLORID_NORMAL);
             }
 
-            if (itemId && (offset = RegisteredItemIndex(itemId)) >= 0)
+            if (itemId && RegisteredItemIndex(itemId) >= 0)
             {
                 // Print registered icon
-                BlitBitmapToWindow(windowId, sRegisteredSelect_Gfx[offset], 96, y - 1, 24, 16);
+                BlitBitmapToWindow(windowId, sRegisteredSelect_Gfx, 96, y - 1, 24, 16);
             }
         }
     }
@@ -2501,47 +2335,6 @@ static void Task_ChooseHowManyToToss(u8 taskId)
     }
 }
 
-// Returns [1-4] based on dpad, or 0 otherwise
-static u32 DpadInputToRegisteredItemIndex(bool32 check) {
-    u32 i = 0;
-    if (JOY_NEW(DPAD_UP))
-        i = 1;
-    else if (JOY_NEW(DPAD_RIGHT))
-        i = 2;
-    else if (JOY_NEW(DPAD_DOWN))
-        i = 3;
-    else if (JOY_NEW(DPAD_LEFT))
-        i = 4;
-    // If `check`, verify that slot actually has an item registered
-    if (i && check && gSaveBlock1Ptr->registeredItems[i-1] == ITEM_NONE && CheckBagHasItem(gSaveBlock1Ptr->registeredItems[i-1], 1))
-        i = 0;
-    return i;
-}
-
-static void Task_RegisterUsingDpad(u8 taskId)
-{
-    s16 *data = gTasks[taskId].data;
-    u16 *scrollPos = &gBagPosition.scrollPosition[gBagPosition.pocket];
-    u16 *cursorPos = &gBagPosition.cursorPosition[gBagPosition.pocket];
-    u32 i = 0;
-    if (JOY_NEW(B_BUTTON)) {
-        PlaySE(SE_SELECT);
-        ItemMenu_Cancel(taskId);
-        return;
-    }
-    i = DpadInputToRegisteredItemIndex(FALSE);
-    if (i == 0)
-        return;
-    PlaySE(SE_SELECT);
-    // register and refresh menu
-    gSaveBlock1Ptr->registeredItems[i - 1] = gSpecialVar_ItemId;
-    DestroyListMenuTask(tListTaskId, scrollPos, cursorPos);
-    LoadBagItemListBuffers(gBagPosition.pocket);
-    tListTaskId = ListMenuInit(&gMultiuseListMenuTemplate, *scrollPos, *cursorPos);
-    ScheduleBgCopyTilemapToVram(0);
-    ItemMenu_Cancel(taskId);
-}
-
 static void RemoveItemFromBagInternal(u8 taskId)
 {
     s16* data = gTasks[taskId].data;
@@ -2588,22 +2381,38 @@ static void Task_RemoveItemFromBag(u8 taskId)
     }
 }
 
-static u32 CountRegisteredItems(void) {
-    u32 i;
-    u32 count = 0;
-    for (i = 0; i < ARRAY_COUNT(gSaveBlock1Ptr->registeredItems); i++)
-        if (gSaveBlock1Ptr->registeredItems[i] != ITEM_NONE)
-            count++;
-    return count;
+static u16 *GetRegisteredItemSlot(u32 slot)
+{
+    if (slot < BASE_REGISTERED_ITEMS)
+        return &gSaveBlock1Ptr->registeredItems[slot];
+    return &gSaveBlock1Ptr->extraRegisteredItems[slot - BASE_REGISTERED_ITEMS];
 }
 
-// if passed ITEM_NONE, finds the first registered item's index
-s32 RegisteredItemIndex(u16 item) {
+// Returns -1 if the item isn't registered. ITEM_NONE finds the first free slot
+s32 RegisteredItemIndex(u16 item)
+{
     s32 i;
-    for (i = 0; i < ARRAY_COUNT(gSaveBlock1Ptr->registeredItems); i++)
-        if (gSaveBlock1Ptr->registeredItems[i] && (!item || gSaveBlock1Ptr->registeredItems[i] == item))
+    for (i = 0; i < MAX_REGISTERED_ITEMS; i++)
+        if (*GetRegisteredItemSlot(i) == item)
             return i;
     return -1;
+}
+
+// Close any gaps, keeping the order. Saves from the old four-way wheel can have empty slots between items
+static void CompactRegisteredItems(void)
+{
+    u32 i;
+    u32 count = 0;
+
+    for (i = 0; i < MAX_REGISTERED_ITEMS; i++)
+    {
+        u16 itemId = *GetRegisteredItemSlot(i);
+        if (itemId != ITEM_NONE)
+        {
+            *GetRegisteredItemSlot(i) = ITEM_NONE;
+            *GetRegisteredItemSlot(count++) = itemId;
+        }
+    }
 }
 
 static void ItemMenu_Register(u8 taskId)
@@ -2612,30 +2421,27 @@ static void ItemMenu_Register(u8 taskId)
     u16 *scrollPos = &gBagPosition.scrollPosition[gBagPosition.pocket];
     u16 *cursorPos = &gBagPosition.cursorPosition[gBagPosition.pocket];
     s32 index = RegisteredItemIndex(gSpecialVar_ItemId);
-    s32 count = CountRegisteredItems();
-    // unregister/deselect item
-    if (index >= 0) {
-        gSaveBlock1Ptr->registeredItems[index] = ITEM_NONE;
-        index = 1; // ensure menu is closed
-    // no items registered; register this one in slot 0
-    } else if (count == 0) {
-        gSaveBlock1Ptr->registeredItems[0] = gSpecialVar_ItemId;
+
+    if (index >= 0)
+    {
+        *GetRegisteredItemSlot(index) = ITEM_NONE;
+        CompactRegisteredItems();
+    }
+    else
+    {
+        CompactRegisteredItems();
+        index = RegisteredItemIndex(ITEM_NONE);
+        if (index >= 0)
+            *GetRegisteredItemSlot(index) = gSpecialVar_ItemId;
+        else
+            PlaySE(SE_FAILURE);
     }
 
-    // no DPAD required; just close the menu
-    if (index >= 0 || count == 0) {
-        DestroyListMenuTask(tListTaskId, scrollPos, cursorPos);
-        LoadBagItemListBuffers(gBagPosition.pocket);
-        tListTaskId = ListMenuInit(&gMultiuseListMenuTemplate, *scrollPos, *cursorPos);
-        ScheduleBgCopyTilemapToVram(0);
-        ItemMenu_Cancel(taskId);
-        return;
-    }
-
-    // DPAD registration
-    FillWindowPixelBuffer(WIN_DESCRIPTION, PIXEL_FILL(0));
-    BagMenu_Print(WIN_DESCRIPTION, FONT_NORMAL, gText_PressAnyDpadKey, 3, 1, 0, 0, 0, COLORID_NORMAL);
-    gTasks[taskId].func = Task_RegisterUsingDpad;
+    DestroyListMenuTask(tListTaskId, scrollPos, cursorPos);
+    LoadBagItemListBuffers(gBagPosition.pocket);
+    tListTaskId = ListMenuInit(&gMultiuseListMenuTemplate, *scrollPos, *cursorPos);
+    ScheduleBgCopyTilemapToVram(0);
+    ItemMenu_Cancel(taskId);
 }
 
 static void ItemMenu_ToggleUniqueMega(u8 taskId)
@@ -2798,27 +2604,28 @@ bool8 UseRegisteredKeyItemOnField(void)
 {
     u32 taskId;
     u32 i;
+    u32 count = 0;
     ItemUseFunc func = NULL;
 
     if (InUnionRoom() == TRUE || InBattlePyramid() || InBattlePike() || InMultiPartnerRoom() == TRUE)
         return FALSE;
     HideMapNamePopUpWindow();
     ChangeBgY_ScreenOff(0, 0, BG_COORD_SET);
-    i = CountRegisteredItems();
-    // Show key item wheel
-    if (i > 1) {
-        func = Task_KeyItemWheel;
-    // Use the only registered item
-    }
-    else if(i == 1)
+
+    for (i = 0; i < MAX_REGISTERED_ITEMS; i++)
     {
-        for (i = 0; i < ARRAY_COUNT(gSaveBlock1Ptr->registeredItems); i++)
-            if (gSaveBlock1Ptr->registeredItems[i] != ITEM_NONE)
-            {
-                func = ItemId_GetFieldFunc(gSaveBlock1Ptr->registeredItems[i]);
-                break;
-            }
+        u16 itemId = *GetRegisteredItemSlot(i);
+        if (itemId != ITEM_NONE && CheckBagHasItem(itemId, 1))
+        {
+            gSpecialVar_ItemId = itemId;
+            count++;
+        }
     }
+
+    if (count > 1)
+        func = Task_RegisteredItemMenu;
+    else if (count == 1)
+        func = ItemId_GetFieldFunc(gSpecialVar_ItemId);
 
     if (func) 
     {
@@ -2834,153 +2641,195 @@ bool8 UseRegisteredKeyItemOnField(void)
     return TRUE;
 }
 
-static void HBlankCB_KeyItemWheel(void) {
-    u32 vCount = REG_VCOUNT;
-    if (vCount >= DISPLAY_HEIGHT) {
-        sKeyItemWheelExtraPalette[0] = 0;
+#define REGISTERED_MENU_MAX_SHOWN 8
+#define REGISTERED_MENU_TEXT_X    8
+
+#define tMenuState     data[0]
+#define tMenuWindowId  data[1]
+#define tMenuListTask  data[2]
+// data[3] is tUsingRegisteredKeyItem
+#define tMenuArrowTask data[4]
+#define tMenuScroll    data[5]
+#define tMenuMoving    data[6]
+
+static void RegisteredItemMenu_Open(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+    struct ListMenuTemplate template = {0};
+    u32 i, shown, width;
+    u32 count = 0;
+    u32 textWidth = 0;
+
+    sRegisteredMenuItems = Alloc(sizeof(*sRegisteredMenuItems) * MAX_REGISTERED_ITEMS);
+
+    for (i = 0; i < MAX_REGISTERED_ITEMS; i++)
+    {
+        u16 itemId = *GetRegisteredItemSlot(i);
+        if (itemId != ITEM_NONE && CheckBagHasItem(itemId, 1))
+        {
+            sRegisteredMenuItems[count].name = ItemId_GetName(itemId);
+            sRegisteredMenuItems[count].id = itemId;
+            textWidth = max(textWidth, GetStringWidth(FONT_NORMAL, sRegisteredMenuItems[count].name, 0));
+            count++;
+        }
+    }
+
+    shown = min(count, REGISTERED_MENU_MAX_SHOWN);
+    // Fit the longest name, in tiles, with a little space on the right
+    width = (REGISTERED_MENU_TEXT_X + textWidth + 4 + 7) / 8;
+
+    // The frame tiles load at 0x200 and up, well clear of this window's tiles (from 1, at most 30 * 16)
+    LoadMessageBoxAndBorderGfx();
+    tMenuWindowId = AddWindowParameterized(0, 1, 1, width, shown * 2, 15, 1);
+    DrawStdWindowFrame(tMenuWindowId, FALSE);
+
+    template.items = sRegisteredMenuItems;
+    template.moveCursorFunc = ListMenuDefaultCursorMoveFunc;
+    template.totalItems = count;
+    template.maxShowed = shown;
+    template.windowId = tMenuWindowId;
+    template.item_X = REGISTERED_MENU_TEXT_X;
+    template.upText_Y = 1;
+    template.cursorPal = 2;
+    template.fillValue = 1;
+    template.cursorShadowPal = 3;
+    template.scrollMultiple = LIST_NO_MULTIPLE_SCROLL;
+    template.fontId = FONT_NORMAL;
+    template.cursorKind = CURSOR_BLACK_ARROW;
+    tMenuListTask = ListMenuInit(&template, 0, 0);
+    CopyWindowToVram(tMenuWindowId, COPYWIN_FULL);
+
+    tMenuScroll = 0;
+    tMenuArrowTask = TASK_NONE;
+    // Centered above and below the list
+    if (count > shown)
+        tMenuArrowTask = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, 8 + width * 4, 8, 14 + shown * 16,
+            count - shown, TAG_BAG_SCROLL_ARROW, TAG_BAG_SCROLL_ARROW, (u16 *)&tMenuScroll);
+}
+
+static void RegisteredItemMenu_Close(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+
+    if (tMenuArrowTask != TASK_NONE)
+        RemoveScrollIndicatorArrowPair(tMenuArrowTask);
+    DestroyListMenuTask(tMenuListTask, NULL, NULL);
+    ClearStdWindowAndFrame(tMenuWindowId, TRUE);
+    RemoveWindow(tMenuWindowId);
+    Free(sRegisteredMenuItems);
+    sRegisteredMenuItems = NULL;
+    DestroyTask(taskId);
+}
+
+static u32 RegisteredItemMenu_GetIndex(u8 listTaskId)
+{
+    u16 scroll, row;
+
+    ListMenuGetScrollAndRow(listTaskId, &scroll, &row);
+    return scroll + row;
+}
+
+static void RegisteredItemMenu_SwapItems(u32 a, u32 b)
+{
+    struct ListMenuItem temp;
+    u16 *slotA = GetRegisteredItemSlot(RegisteredItemIndex(sRegisteredMenuItems[a].id));
+    u16 *slotB = GetRegisteredItemSlot(RegisteredItemIndex(sRegisteredMenuItems[b].id));
+
+    *slotA = sRegisteredMenuItems[b].id;
+    *slotB = sRegisteredMenuItems[a].id;
+    SWAP(sRegisteredMenuItems[a], sRegisteredMenuItems[b], temp);
+}
+
+// The item being moved is drawn in red
+static void RegisteredItemMenu_Redraw(u8 taskId)
+{
+    static const u8 sMovingTextColors[] = {1, 4, 5};
+    s16 *data = gTasks[taskId].data;
+
+    RedrawListMenu(tMenuListTask);
+    if (tMenuMoving)
+    {
+        u16 row;
+        u32 index = RegisteredItemMenu_GetIndex(tMenuListTask);
+
+        ListMenuGetScrollAndRow(tMenuListTask, NULL, &row);
+        AddTextPrinterParameterized3(tMenuWindowId, FONT_NORMAL, 0, row * 16 + 1, sMovingTextColors, TEXT_SKIP_DRAW, gText_SelectorArrow2);
+        AddTextPrinterParameterized3(tMenuWindowId, FONT_NORMAL, REGISTERED_MENU_TEXT_X, row * 16 + 1, sMovingTextColors, TEXT_SKIP_DRAW, sRegisteredMenuItems[index].name);
+        CopyWindowToVram(tMenuWindowId, COPYWIN_GFX);
+    }
+}
+
+static void Task_RegisteredItemMenu(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+    s32 input;
+    u32 oldIndex, newIndex;
+
+    if (tMenuState == 0)
+    {
+        RegisteredItemMenu_Open(taskId);
+        PlaySE(SE_WIN_OPEN);
+        tMenuState = 1;
         return;
     }
-    // Copy item 3
-    if (vCount >= 64 && sKeyItemWheelExtraPalette[0] == 0) {
-        CpuFastCopy(&sKeyItemWheelExtraPalette[0], (u32*)(BG_PLTT + PLTT_ID(13)*2), PLTT_SIZE_4BPP);
-        sKeyItemWheelExtraPalette[0] = 0x8000;
-    }
-}
 
-#define tState data[0]
-// MAX_REGISTERED_ITEMS box sprites
-#define tBoxSprite (data + 1)
-#define tBoxWinSprite (data + 1 + MAX_REGISTERED_ITEMS)
-// MAX_REGISTERED_ITEMS icon windows
-#define tIconWindow (data + 1 + 2*MAX_REGISTERED_ITEMS)
-
-// Free key item wheel gfx using sprites & windows from task data
-static void FreeKeyItemWheelGfx(s16 *data) {
-    u32 i;
-    struct Sprite *sprite;
-    FreeSpriteTilesByTag(PAL_TAG_KEY_ITEM_WHEEL);
-    FreeSpritePaletteByTag(PAL_TAG_KEY_ITEM_WHEEL);
-
-    // free box sprites
-    for (i = 0; i < MAX_REGISTERED_ITEMS; i++) {
-        if (tBoxSprite[i] >= MAX_SPRITES)
-            continue;
-        sprite = &gSprites[tBoxSprite[i]];
-        FreeSpriteOamMatrix(sprite);
-        DestroySprite(sprite);
-    }
-
-    for (i = 0; i < MAX_REGISTERED_ITEMS; i++) {
-        if (tBoxWinSprite[i] >= MAX_SPRITES)
-            continue;
-        sprite = &gSprites[tBoxWinSprite[i]];
-        FreeSpriteOamMatrix(sprite);
-        DestroySprite(sprite);
-    }
-
-    // free item windows
-    for (i = 0; i < MAX_REGISTERED_ITEMS; i++) {
-        if (tIconWindow[i] == WINDOW_NONE)
-            continue;
-        FillWindowPixelBuffer(tIconWindow[i], PIXEL_FILL(0));
-        ClearWindowTilemap(tIconWindow[i]);
-        CopyWindowToVram(tIconWindow[i], COPYWIN_FULL);
-        RemoveWindow(tIconWindow[i]);
-    }
-    SetHBlankCallback(NULL);
-
-    // Reload window palette otherwise we mess up popups
-    LoadMessageBoxPalette();
-}
-
-static void Task_KeyItemWheel(u8 taskId) {
-    u32 i, j;
-    s16 *data = gTasks[taskId].data;
-    switch (tState)
+    // START picks up the selected item to reorder the list
+    if (JOY_NEW(START_BUTTON) || (tMenuMoving && JOY_NEW(A_BUTTON | B_BUTTON | SELECT_BUTTON)))
     {
-    case 0:
-    {
-        // Ensure we have a palette free
-        FieldEffectFreeAllSprites();
-
-        LoadSpritePalette(&sSpritePalette_KeyItemBox);
-        LoadSpriteSheetByTemplate(&sSpriteTemplate_KeyItemBox, 0);
-
-        for (i = 0; i < MAX_REGISTERED_ITEMS; i++) {
-            // Create box sprite
-            tBoxSprite[i] = j = CreateSprite(&sSpriteTemplate_KeyItemBox, sKeyItemBoxXPos[i], sKeyItemBoxYPos[i], 0);
-            if (j < MAX_SPRITES)
-                StartSpriteAffineAnim(&gSprites[j], i);
-            tBoxWinSprite[i] = MAX_SPRITES;
-            // For each registered item the player has, create a window and blit its icon to it
-            tIconWindow[i] = WINDOW_NONE;
-            if (!gSaveBlock1Ptr->registeredItems[i] || !CheckBagHasItem(gSaveBlock1Ptr->registeredItems[i], 1))
-                continue;
-            tIconWindow[i] = j = AddWindowParameterized(0, sKeyItemBoxXPos[i] / 8 - 2, sKeyItemBoxYPos[i] / 8 - 2, 4, 4, i == 3 ? 13 : 13 + i, 16*(i+10));
-            if (j == WINDOW_NONE)
-                continue;
-            PutWindowTilemap(j);
-            BlitItemIconToWindow(gSaveBlock1Ptr->registeredItems[i], j, 4, 4, i == 3 ? sKeyItemWheelExtraPalette : NULL);
-            CopyWindowToVram(j, COPYWIN_FULL);
-        }
-        SetHBlankCallback(HBlankCB_KeyItemWheel);
-        EnableInterrupts(INTR_FLAG_VBLANK | INTR_FLAG_HBLANK);
-        PlaySE(SE_WIN_OPEN);
-        // in dark caves, we need to spawn OBJWIN sprites to show the boxes
-        tState = (gSaveBlock1Ptr->flashLevel > 1) ? 4 : 1;
-        break;
-    }
-    case 1: // process input
-    {
-        if (JOY_NEW(B_BUTTON)) {
-            PlaySE(SE_SELECT);
-            tState = 3; // destroy and unfreeze
-            break;
-        }
-        i = DpadInputToRegisteredItemIndex(TRUE);
-        if (i == 0 || data[i] == MAX_SPRITES)
-            break;
-        // use item as if it was registered
-        gSpecialVar_ItemId = gSaveBlock1Ptr->registeredItems[i - 1];
-        if (!gSpecialVar_ItemId || !CheckBagHasItem(gSpecialVar_ItemId, 1))
-            gSpecialVar_ItemId = ITEM_NONE;
         PlaySE(SE_SELECT);
-        StartSpriteAffineAnim(&gSprites[data[i]], i + 4 - 1);
-        data[15] = data[i];
-        tState = 2; // wait for anim
-        break;
+        tMenuMoving = !tMenuMoving;
+        RegisteredItemMenu_Redraw(taskId);
+        return;
     }
-    case 2:
-        if (!gSprites[data[15]].affineAnimEnded)
-            break;
-        FreeKeyItemWheelGfx(data);
-        i = CreateTask(ItemId_GetFieldFunc(gSpecialVar_ItemId), 8);
-        gTasks[i].tUsingRegisteredKeyItem = TRUE;
-        DestroyTask(taskId);
-        DisableInterrupts(INTR_FLAG_HBLANK);
+
+    oldIndex = RegisteredItemMenu_GetIndex(tMenuListTask);
+    input = ListMenu_ProcessInput(tMenuListTask);
+    ListMenuGetScrollAndRow(tMenuListTask, (u16 *)&tMenuScroll, NULL);
+
+    if (tMenuMoving)
+    {
+        newIndex = RegisteredItemMenu_GetIndex(tMenuListTask);
+        if (newIndex != oldIndex)
+        {
+            for (; oldIndex < newIndex; oldIndex++)
+                RegisteredItemMenu_SwapItems(oldIndex, oldIndex + 1);
+            for (; oldIndex > newIndex; oldIndex--)
+                RegisteredItemMenu_SwapItems(oldIndex, oldIndex - 1);
+            RegisteredItemMenu_Redraw(taskId);
+        }
+        return;
+    }
+
+    if (JOY_NEW(SELECT_BUTTON))
+        input = LIST_CANCEL;
+
+    switch (input)
+    {
+    case LIST_NOTHING_CHOSEN:
         break;
-    case 3:
-        FreeKeyItemWheelGfx(data);
+    case LIST_CANCEL:
+        PlaySE(SE_SELECT);
+        RegisteredItemMenu_Close(taskId);
         ScriptUnfreezeObjectEvents();
         UnlockPlayerFieldControls();
-        DestroyTask(taskId);
-        DisableInterrupts(INTR_FLAG_HBLANK);
         break;
-    case 4:
-        // Enable sprites to be shown inside WINOBJ
-        SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_OBJWIN_ON);
-        SetGpuRegBits(REG_OFFSET_WINOUT, WINOUT_WINOBJ_OBJ);
-        // Create box sprites, but in OBJWIN mode
-        for (i = 0; i < MAX_REGISTERED_ITEMS; i++)
-            tBoxWinSprite[i] = CreateSprite(&sSpriteTemplate_KeyItemBoxWin, sKeyItemBoxXPos[i], sKeyItemBoxYPos[i], 0);
-        tState = 1;
+    default:
+        PlaySE(SE_SELECT);
+        RegisteredItemMenu_Close(taskId);
+        // Use item as if it was the only one registered
+        gSpecialVar_ItemId = input;
+        taskId = CreateTask(ItemId_GetFieldFunc(gSpecialVar_ItemId), 8);
+        gTasks[taskId].tUsingRegisteredKeyItem = TRUE;
         break;
     }
 }
 
-#undef tState
-#undef tBoxSprite
-#undef tIconWindow
+#undef tMenuState
+#undef tMenuWindowId
+#undef tMenuListTask
+#undef tMenuArrowTask
+#undef tMenuScroll
+#undef tMenuMoving
 #undef tUsingRegisteredKeyItem
 
 static void Task_ItemContext_Sell(u8 taskId)
