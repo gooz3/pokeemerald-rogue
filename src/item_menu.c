@@ -2398,6 +2398,23 @@ s32 RegisteredItemIndex(u16 item)
     return -1;
 }
 
+// Close any gaps, keeping the order. Saves from the old four-way wheel can have empty slots between items
+static void CompactRegisteredItems(void)
+{
+    u32 i;
+    u32 count = 0;
+
+    for (i = 0; i < MAX_REGISTERED_ITEMS; i++)
+    {
+        u16 itemId = *GetRegisteredItemSlot(i);
+        if (itemId != ITEM_NONE)
+        {
+            *GetRegisteredItemSlot(i) = ITEM_NONE;
+            *GetRegisteredItemSlot(count++) = itemId;
+        }
+    }
+}
+
 static void ItemMenu_Register(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
@@ -2407,13 +2424,12 @@ static void ItemMenu_Register(u8 taskId)
 
     if (index >= 0)
     {
-        // Deselect and shuffle down, so the menu stays in the order items were registered
-        for (; index < MAX_REGISTERED_ITEMS - 1; index++)
-            *GetRegisteredItemSlot(index) = *GetRegisteredItemSlot(index + 1);
         *GetRegisteredItemSlot(index) = ITEM_NONE;
+        CompactRegisteredItems();
     }
     else
     {
+        CompactRegisteredItems();
         index = RegisteredItemIndex(ITEM_NONE);
         if (index >= 0)
             *GetRegisteredItemSlot(index) = gSpecialVar_ItemId;
@@ -2662,6 +2678,7 @@ static void RegisteredItemMenu_Open(u8 taskId)
     // Fit the longest name, in tiles, with a little space on the right
     width = (REGISTERED_MENU_TEXT_X + textWidth + 4 + 7) / 8;
 
+    // The frame tiles load at 0x200 and up, well clear of this window's tiles (from 1, at most 30 * 16)
     LoadMessageBoxAndBorderGfx();
     tMenuWindowId = AddWindowParameterized(0, 1, 1, width, shown * 2, 15, 1);
     DrawStdWindowFrame(tMenuWindowId, FALSE);
@@ -2684,6 +2701,7 @@ static void RegisteredItemMenu_Open(u8 taskId)
 
     tMenuScroll = 0;
     tMenuArrowTask = TASK_NONE;
+    // Centered above and below the list
     if (count > shown)
         tMenuArrowTask = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, 8 + width * 4, 8, 14 + shown * 16,
             count - shown, TAG_BAG_SCROLL_ARROW, TAG_BAG_SCROLL_ARROW, (u16 *)&tMenuScroll);

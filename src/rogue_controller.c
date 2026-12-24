@@ -10218,7 +10218,7 @@ bool8 Rogue_IsSingleUseTM(u16 itemId)
     if(itemId >= ITEM_TR01 && itemId <= ITEM_TR50)
         return TRUE;
 
-    return itemId >= ITEM_TM01 && itemId <= ITEM_HM08 && Rogue_IsRunActive();
+    return itemId >= ITEM_TM01 && itemId < ITEM_HM01 && Rogue_IsRunActive();
 }
 
 u16 Rogue_GetTRMove(u16 trNumber)

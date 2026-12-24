@@ -1870,7 +1870,11 @@ u32 Rogue_CalculateMovePrice(u16 move, u16 itemId)
         if(Rogue_IsRunActive())
             cost *= 2; // price experiment (keep same cost in hub)
     }
-    else if(!Rogue_IsSingleUseTM(itemId))
+    else if(Rogue_IsSingleUseTM(itemId))
+    {
+        // TRs, and TMs during a run, sell at the base price
+    }
+    else
     {
         cost *= 4 * 2; // *2 price experiment
     }
